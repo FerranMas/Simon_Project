@@ -1,0 +1,32 @@
+# ==========================================
+# SIMON GAME - PROJECTS CONFIG / COMPILED
+# ==========================================
+
+# Compiled Objects, Libraries and Binaries
+*.o
+*.obj
+*.so
+*.a
+*_bin
+simon_bin
+
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDEs and Editors Configuration
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+
+# Test Outputs / Logs
+*.log

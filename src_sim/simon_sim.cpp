@@ -95,7 +95,21 @@ void* hilo_reproductor(void* arg) {
     }
     return NULL;
 }
-
+// ============================================================================
+// HILO EVALUADOR (hilo_lector)
+// ============================================================================
+/**
+ * @brief Hilo de evaluación del turno del jugador.
+ * * Gestiona la captura asíncrona de pulsaciones desde la cola protegida (`cola_entrada`).
+ * Utiliza `pthread_cond_timedwait` para implementar un temporizador de entrada con
+ * tiempo absoluto (CLOCK_REALTIME).
+ * * @note Estrategia de sincronización:
+ * 1. Si `cola_entrada` está vacía, el hilo se bloquea hasta que:
+ * a) Un callback de GPIO/teclado hace `pthread_cond_signal` tras presionar un botón.
+ * b) Se alcanza el tiempo límite estricto (`timeout`), devolviendo `ETIMEDOUT`.
+ * 2. Si el juego se pausa, el temporizador absoluto se reevalúa al despausar para evitar
+ * que el usuario pierda tiempo mientras el juego estuvo pausado (Blind Corner Bug).
+ */
 void* hilo_lector(void* arg) {
     threadConf cfg;
     cfg.addState(ESTADO_INTRODUCIR);

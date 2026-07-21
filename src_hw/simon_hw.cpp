@@ -43,6 +43,14 @@ GPIOuniv* btns[4];
 GPIOuniv* btnStartPause;
 GPIOuniv* btnReset;
 GPIOuniv* ledPause;
+// ============================================================================
+// CONFIGURACIÓN DE PERIFÉRICOS ANALÓGICOS (ADC) Y SERVOS (PWM)
+// ============================================================================
+// NOTA HARDWARE: Los canales ADC de la BeagleBone Black (AIN0, AIN1) operan a un 
+// máximo estricto de 1.8V. Los potenciómetros se conectan exclusivamente a VDD_ADC (1.8V)
+// para evitar daños irreparables en el SoC Sitara AM335x.
+ADC* adcSpeed;    // Controla la velocidad de reproducción de la secuencia
+ADC* adcTimeout;  // Controla el tiempo límite de respuesta del jugador
 ADC* adcSpeed;
 ADC* adcTimeout;
 PWM* servoSpeed;
@@ -101,7 +109,21 @@ void* hilo_reproductor(void* arg) {
     }
     return NULL;
 }
-
+// ============================================================================
+// HILO EVALUADOR (hilo_lector)
+// ============================================================================
+/**
+ * @brief Hilo de evaluación del turno del jugador.
+ * * Gestiona la captura asíncrona de pulsaciones desde la cola protegida (`cola_entrada`).
+ * Utiliza `pthread_cond_timedwait` para implementar un temporizador de entrada con
+ * tiempo absoluto (CLOCK_REALTIME).
+ * * @note Estrategia de sincronización:
+ * 1. Si `cola_entrada` está vacía, el hilo se bloquea hasta que:
+ * a) Un callback de GPIO/teclado hace `pthread_cond_signal` tras presionar un botón.
+ * b) Se alcanza el tiempo límite estricto (`timeout`), devolviendo `ETIMEDOUT`.
+ * 2. Si el juego se pausa, el temporizador absoluto se reevalúa al despausar para evitar
+ * que el usuario pierda tiempo mientras el juego estuvo pausado (Blind Corner Bug).
+ */
 void* hilo_lector(void* arg) {
     threadConf cfg;
     cfg.addState(ESTADO_INTRODUCIR);
@@ -248,7 +270,18 @@ void* hilo_diales(void* arg) {
     return NULL;
 }
 
-// Callbacks Interrupts
+/**
+ * @brief Callback disparado por interrupción de hardware (GPIO RISING Edge).
+ * * Se ejecuta en el contexto del driver GPIO cuando un usuario presiona un botón.
+ * * @param color Índice del color presionado (0:Rojo, 1:Verde, 2:Azul, 3:Amarillo).
+ * @note Acondicionamiento de señal:
+ * - El kernel de Linux aplica un filtro de rebotes (debouncing) de 200ms configurado
+ * vía `GPIOuniv::setDebounceTime` para prevenir falsos disparos mecánicos.
+ * - La pulsación se inserta en `cola_entrada` dentro de una región crítica protegida
+ * por `mutex_entrada`.
+ */
+int handleBtnColor(int color) {
+    ...
 int handleBtnColor(int color) {
     if (monitor.getState() == ESTADO_INTRODUCIR && !juego_pausado) {
         pthread_mutex_lock(&mutex_entrada);

@@ -34,7 +34,19 @@ public:
     void setArg(void *pointer) { arg = pointer; }
     void *getArg() { return arg; }
 };
-
+/**
+ * @class StateMonitor
+ * @brief Monitor de estados seguro para hilos (Thread-safe State Monitor).
+ * * Encapsula la variable de estado interna `internalState` mediante exclusión mutua (`mutex`)
+ * y variables de condición (`condition`).
+ * * @details
+ * - Matriz de Callbacks: `func_table[from][to][listener_idx]` almacena manejadores
+ * de eventos que se disparan automáticamente cuando la FSM pasa del estado `from` al estado `to`.
+ * - Sincronización: `changeState()` emite un `pthread_cond_broadcast` para despertar
+ * a los hilos de trabajo bloqueados en `waitForState()`.
+ */
+class StateMonitor {
+    ...
 class StateMonitor {
 private:
     static const int MAXSTATES = MAXSTATES_DEF;
